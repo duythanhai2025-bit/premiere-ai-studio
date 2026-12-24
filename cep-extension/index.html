@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Antigravity AI Studio</title>
+  <link rel="stylesheet" href="./css/style.css" />
+</head>
+<body>
+  <div class="app">
+    <!-- Top Header & Live Status -->
+    <header class="topbar">
+      <div class="brand">
+        <span class="logo-dot"></span>
+        <div>
+          <div class="brand-title">Antigravity AI Studio</div>
+          <div class="brand-sub" id="projectBadge">Premiere Pro Bridge</div>
+        </div>
+      </div>
+      <div class="status-pills">
+        <span id="bridgeStatus" class="pill pill-off" title="Kết nối tới Local Bridge & MCP">Bridge: Off</span>
+        <span id="gpuBadge" class="pill pill-muted">GPU</span>
+      </div>
+    </header>
+
+    <!-- Navigation Tabs -->
+    <nav class="tabs">
+      <button class="tab active" data-tab="chat">💬 Chat AI</button>
+      <button class="tab" data-tab="analyze">🎬 Video</button>
+      <button class="tab" data-tab="sfx">🔊 Auto SFX</button>
+      <button class="tab" data-tab="settings">⚙️ Cài đặt</button>
+    </nav>
+
+    <!-- TAB 1: CHAT & KỊCH BẢN -->
+    <section id="tab-chat" class="tab-panel active">
+      <!-- Script Dropzone -->
+      <div id="scriptBar" class="script-bar">
+        <label class="file-btn">
+          📄 Chèn Kịch bản (.txt/.md/.docx)
+          <input type="file" id="scriptFileInput" accept=".txt,.md,.docx,.srt" hidden />
+        </label>
+        <span id="scriptFileName" class="script-name">Chưa nạp kịch bản</span>
+        <button id="clearScriptBtn" class="icon-btn hidden" title="Xóa kịch bản">✕</button>
+      </div>
+
+      <!-- Quick Presets -->
+      <div class="quick-bar">
+        <button class="chip" data-prompt="Hãy đọc toàn bộ Project và Timeline hiện tại của tôi rồi tóm tắt ngắn gọn.">📋 Đọc Timeline</button>
+        <button class="chip" data-prompt="Hãy phân tích các clip video không lời trong Project để hiểu nội dung từng cảnh và gắn Marker.">🔍 Hiểu Footage</button>
+        <button class="chip" data-prompt="Dựa trên kịch bản tôi đã nạp và footage trong Project, hãy đề xuất và dựng nháp (Rough Cut) lên Timeline.">✂️ Dựng theo Kịch bản</button>
+        <button class="chip" data-prompt="Hãy lấy clip đang chọn trên Timeline và tự tạo âm thanh SFX khớp hình bằng MMAudio rồi chèn vào track A2.">🔊 SFX Clip chọn</button>
+      </div>
+
+      <!-- Chat Feed -->
+      <div id="chatMessages" class="chat-feed">
+        <div class="msg msg-ai">
+          <div class="msg-body">
+            Xin chào! Mình đã kết nối sẵn với <b>Premiere Pro</b>.<br/>
+            Bạn có thể gõ yêu cầu ngay tại đây (không cần chuyển tab), thả file kịch bản vào, hoặc điều khiển song song từ cửa sổ <b>Antigravity MCP</b>.
+          </div>
+        </div>
+      </div>
+
+      <!-- Chat Input -->
+      <div class="chat-composer">
+        <div class="composer-opts">
+          <label class="chk">
+            <input type="checkbox" id="includeContextChk" checked />
+            Kèm trạng thái Timeline & Bin
+          </label>
+          <button id="clearChatBtn" class="link-btn">Xóa hội thoại</button>
+        </div>
+        <div class="composer-row">
+          <textarea id="chatInput" rows="2" placeholder="Nhập yêu cầu... (VD: Cắt cảnh đẹp nhất ghép theo kịch bản, gắn SFX bước chân ở giây 05)"></textarea>
+          <button id="sendChatBtn" class="btn-primary">Gửi</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: PHÂN TÍCH VIDEO KHÔNG LỜI -->
+    <section id="tab-analyze" class="tab-panel">
+      <div class="panel-actions">
+        <button id="refreshClipsBtn" class="btn-secondary">🔄 Quét Clip trong Bin</button>
+        <button id="analyzeAllBtn" class="btn-primary">✨ Phân tích Clip đã chọn</button>
+      </div>
+      <div class="inline-row">
+        <label class="chk">
+          <input type="checkbox" id="useVisionChk" checked />
+          Mô tả hình ảnh bằng Gemini Vision (khi có API key)
+        </label>
+      </div>
+      <div id="analyzeStatus" class="status-line">Bấm "Quét Clip trong Bin" để liệt kê footage không lời trong Project.</div>
+      <div id="clipsList" class="card-list"></div>
+      <div id="analysisResults" class="card-list"></div>
+    </section>
+
+    <!-- TAB 3: AUTO SFX (MMAUDIO LOCAL CUDA) -->
+    <section id="tab-sfx" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Tự tạo SFX khớp khung hình (MMAudio RTX 3060)</div>
+        <div class="panel-actions">
+          <button id="pickSelectedClipBtn" class="btn-secondary">🎯 Lấy Clip đang chọn trên Timeline</button>
+        </div>
+        <div class="form-group">
+          <label>Đường dẫn Video nguồn</label>
+          <input type="text" id="sfxVideoPath" placeholder="Chọn clip trên Timeline hoặc dán đường dẫn .mp4/.mov" />
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>In (giây nguồn)</label>
+            <input type="number" step="0.1" id="sfxInSec" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Out (giây nguồn)</label>
+            <input type="number" step="0.1" id="sfxOutSec" value="8" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div class="form-group">
+            <label>Chèn tại Timeline (giây)</label>
+            <input type="number" step="0.1" id="sfxTimelineStart" value="0" />
+          </div>
+          <div class="form-group">
+            <label>Track Audio đích</label>
+            <select id="sfxAudioTrack">
+              <option value="1" selected>A2 (Khuyên dùng)</option>
+              <option value="2">A3</option>
+              <option value="3">A4</option>
+              <option value="0">A1</option>
+            </select>
+          </div>
+        </div>
+        <div class="form-group">
+          <label>Gợi ý SFX (để trống = AI tự nhìn hình tạo Foley)</label>
+          <input type="text" id="sfxPrompt" placeholder="VD: footsteps on wooden floor, soft camera shutter, gentle wind" />
+        </div>
+        <div class="form-group">
+          <label>Chế độ tạo âm thanh</label>
+          <select id="sfxEngine">
+            <option value="mmaudio">MMAudio Local GPU (Video-to-SFX)</option>
+            <option value="library">Tìm trong Kho SFX cục bộ</option>
+          </select>
+        </div>
+        <div class="panel-actions">
+          <button id="generateSfxBtn" class="btn-primary full-width">🔊 Tạo SFX & Chèn thẳng vào Timeline</button>
+        </div>
+        <div id="sfxStatus" class="status-line">Sẵn sàng. Chọn 1 clip trên Timeline rồi bấm "Lấy Clip đang chọn".</div>
+      </div>
+      <div id="sfxHistory" class="card-list"></div>
+    </section>
+
+    <!-- TAB 4: CÀI ĐẶT & PRESET -->
+    <section id="tab-settings" class="tab-panel">
+      <div class="card">
+        <div class="card-title">Cấu hình AI & Bridge</div>
+        <div class="form-group">
+          <label>Local Bridge URL</label>
+          <input type="text" id="bridgeUrlInput" value="http://127.0.0.1:8765" />
+        </div>
+        <div class="form-group">
+          <label>Gemini API Key (cho Chat trực tiếp trong Panel & Vision)</label>
+          <input type="password" id="geminiKeyInput" placeholder="AIza... (lưu cục bộ vào .env)" />
+        </div>
+        <div class="form-group">
+          <label>Model Gemini</label>
+          <select id="geminiModelSelect">
+            <option value="gemini-2.5-flash" selected>gemini-2.5-flash (Nhanh, hiểu video rất tốt)</option>
+            <option value="gemini-2.5-pro">gemini-2.5-pro (Suy luận kịch bản sâu)</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label>Thư mục Kho SFX cá nhân (tùy chọn)</label>
+          <input type="text" id="sfxLibDirInput" placeholder="VD: E:\SFX_Library" />
+        </div>
+        <div class="panel-actions">
+          <button id="saveSettingsBtn" class="btn-primary">💾 Lưu cấu hình</button>
+          <button id="reconnectBtn" class="btn-secondary">🔌 Kết nối lại</button>
+        </div>
+        <div id="settingsStatus" class="status-line"></div>
+      </div>
+
+      <div class="card">
+        <div class="card-title">Trạng thái Hệ thống</div>
+        <pre id="healthDump" class="code-box">Đang kiểm tra...</pre>
+      </div>
+    </section>
+  </div>
+
+  <script src="./js/CSInterface.js"></script>
+  <script src="./js/main.js"></script>
+</body>
+</html>

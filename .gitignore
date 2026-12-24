@@ -1,0 +1,21 @@
+# Secrets & local config
+.env
+.env.*
+!.env.example
+
+# Runtime cache & heavy third-party models
+workspace_cache/
+tools/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+ENV/
+
+# OS / Editor
+.DS_Store
+Thumbs.db
+*.log

@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "premiere-pro-ai": {
+      "command": "python",
+      "args": [
+        "C:/path/to/premiere-ai-studio/mcp_server/premiere_mcp_server.py"
+      ],
+      "env": {
+        "PREMIERE_BRIDGE_URL": "http://127.0.0.1:8765"
+      }
+    }
+  }
+}
